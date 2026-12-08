@@ -1,36 +1,66 @@
 # GPG Connect (gpg-connect)
 
-A custom [devcontainer feature](https://github.com/devcontainers/features) that allows the importing of public GPG keys from provided source files
-on the host machine.
+A custom [devcontainer feature](https://github.com/devcontainers/features) that allows the importing of public GPG keys from provided source files on the host machine, and connects the container to the host's GPG agent (Linux and Windows hosts).
 
-This feature is two-fold and is separated into the exporting and importing of GPG keys. The first part of the process is exporting the public GPG keys
-from the host machine. The second part of this process is importing the keys and that's where this feature comes in. This feature reads these files 
-and attempts to automatically configure git to use any provided key(s) for signing.
+This feature does two things:
+1) **Imports public GPG keys.** Public GPG keys are exported from the host machine into files that this feature will read upon container creation, then git will be configured to sign with the matching key.
+2) **Connects to the host's GPG agent.** On every container start, GPG inside the container is wired up to the agent's *extra socket* on the host which allows for signing to happen inside the devcontainer as if it were signing on the host.
+
+## Support
+| Host | Status | Connection |
+| --- | --- | --- |
+| Linux | Supported | The mounted unix socket is linked into place |
+| Windows (Gpg4win + Docker Desktop) | Supported, new | A relay inside the container forwards to the agent over TCP |
+| macOS | Not yet supported | Docker Desktop cannot share host unix sockets with containers |
+
+>[!NOTE]
+> Windows support is new. While the relay logic is covered by automated tests which stand in for a Windows agent, this feature has not yet been run against a real Gpg4win + Docker Desktop setup. Please report any findings, successes included.
 
 ## Usage
-1) Create the relevant export files containing the key(s) you wish to import. This can be done via:
-* Using the provided [export script](export-gpg-keys.sh).
-* Manually creating the required `./tmp/.gpg-export.gpg` and `./tmp/.gpg-export.meta` files either in the container workspace itself or in the directory
-to be mounted as the container's workspace.
+1) **Export public keys.** Create export files containing the keys you wish to import. This can be done via either:
+    * The provided [export script](export-gpg-keys.sh). On Windows, run it from a POSIX shell such as Git Bash. Ensure you have Gpg4win's `gpg` on your `PATH`.
+    * Manual creation of the required './tmp/.gpg-export.gpg' and './tmp/gpg-export.meta' files either in the container workspace itself or in the directory to be mounted as the container's workspace.
+2) **Add the feature and at least one mount to the 'devcontainer.json' file** The host's extra socket is mounted at a neutral path inside the container, `/run/gpg-host/S.gpg-agent.extra`. Pick the JSON configuration from below for your OS.
 
-2) In your `devcontainer.json` file:
-```
+**Windows**
+```json
 {
     "features": {
         "ghcr.io/lunei-solei-devcontainers/features/gpg-connect:1": { }
     },
     "mounts": [
-        "source=<PATH_TO_YOUR_GPG_AGENT_EXTRA_SOCKET>,target=/home/devcontainer/.gnupg/S.gpg-agent,type=bind"
+        "source=${localEnv:APPDATA}/gnupg/S.gpg-agent.extra,target=/run/gpg-host/S.gpg-agent.extra,type=bind"
     ]
 }
 ```
-> [!NOTE]
-> The path to your GPG agent's extra socket will vary depending on which OS your local machine is running. To obtain this location, you can run the following
-> in a terminal:
-> ```
-> gpgconf --list-dir agent-extra-socket
-> ```
 
-> [!TIP]
-> `devcontainer` is the name of the default user when using [Lunei Solei Devcontainers images](https://github.com/lunei-solei-devcontainers/images). You
-> can change this value to match your custom `remoteUser` if you wish.
+**Linux**
+```json
+{
+    "features": {
+        "ghcr.io/lunei-solei-devcontainers/features/gpg-connect:1": { }
+    },
+    "mounts": [
+        "source=${localEnv:XDG_RUNTIME_DIR}/gnupg/S.gpg-agent.extra,target=/run/gpg-host/S.gpg-agent.extra,type=bind"
+    ]
+}
+```
+
+> [!NOTE]
+> If your agent's extra socket lives somewhere else, find it by running the following in a terminal on the host and use that path as the 'source':
+>```
+> gpgconf --list-dir agent-extra-socket
+>```
+
+3) **Ensure host agent is running.** On Windows the GPG agent only starts on demand and the socket file does not exist until it has. The export script starts it for you. Otherwise, run this on the host before creating the container:
+
+```
+gpgconf --launch gpg-agent
+```
+
+## Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `hostSocketPath` | '/run/gpg-host/S.gpg-agent.extra' | Path inside the container where the host's extra socket is mounted. If you change it, change the mount's `target` to match. |
+| `hostAddress` | 'host.docker.internal' | Name the container uses to reach the host when relaying over TCP. Podman users should use 'host.containers.internal' instead. |

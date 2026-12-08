@@ -1,4 +1,5 @@
 #!/bin/sh
+# Runs inside the devcontainer to import GPG keys previously written to '.gpg-export.gpg' and '.gpg-export.meta' files
 
 set -e
 

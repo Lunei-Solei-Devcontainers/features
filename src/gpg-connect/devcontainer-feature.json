@@ -1,7 +1,20 @@
 {
     "name": "GPG Connect",
     "id": "gpg-connect",
-    "version": "1.0.1",
-    "description": "A custom devcontainer feature that allows the importing of public GPG keys from provided source files on the host machine. This feature is two-fold and is separated into the exporting and importing of GPG keys. The first part of the process is exporting the public GPG keys from the host machine. The second part of this process is importing the keys and that's where this feature comes in. This feature reads these files and attempts to automatically configure git to use any provided key(s) for signing.",
-    "postCreateCommand": "import-gpg-keys.sh"
+    "version": "1.1.0",
+    "description": "A custom devcontainer feature that allows the importing of public GPG keys from provided source files on the host machine, and connects the container to the host's GPG agent (Linux and Windows hosts)",
+    "options": {
+        "hostSocketPath": {
+            "type": "string",
+            "default": "/run/gpg-host/S.gpg-agent.extra",
+            "description": "Path inside the container where the host's GPG agent extra socket is mounted."
+        },
+        "hostAddress": {
+            "type": "string",
+            "default": "host.docker.internal",
+            "description": "Name or address the container uses to reach the host when relaying to an emulated-socket (Windows) agent over TCP."
+        }
+    },
+    "postCreateCommand": "scripts/import-gpg-keys.sh",
+    "postStartCommand": "scripts/gpg-connect-relay.sh"
 }

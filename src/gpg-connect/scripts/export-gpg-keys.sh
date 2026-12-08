@@ -1,17 +1,26 @@
 #!/bin/sh
+
+# Exports public GPG keys from the host to be later imported into a devcontainer via the 'import-gpg-keys.sh' script.
+
 set -e
 
 echo "Activating feature 'gpg-connect'"
 
 if [ -z "${1:-}" ]; then
     echo "Usage: $0 <repo-dir>" >&2
+
     exit 1
 fi
 
+# Make sure the host agent is running; on Windows (Gpg4win) it only starts on demand and the extra socket does not 
+# exist until it does
+gpgconf --launch gpg-agent >/dev/null 2>&1 || true
+
 # Fail early if GPG agent forwarding is unavailable
 SOCK=$(gpgconf --list-dirs agent-extra-socket)
-if [ ! -S "$SOCK" ]; then
+if [ ! -S "$SOCK" ] && [ ! -f "$SOCK" ]; then
     echo "Error: GPG extra socket not found at $SOCK"
+    
     exit 1
 fi
 

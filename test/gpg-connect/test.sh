@@ -30,6 +30,14 @@ IMPORT_SCRIPT="$(command -v import-gpg-keys.sh || true)"
 check "import-gpg-keys.sh is on PATH (postCreateCommand calls it by name)" \
 test -n "$IMPORT_SCRIPT"
 
+check "socat is installed" command -v socat
+
+RELAY_SCRIPT="$(command -v gpg-connect-relay.sh || true)"
+check "gpg-connect-relay.sh is on PATH (postStartCommand calls it by name)" \
+test -n "$RELAY_SCRIPT"
+check "gpg-connect-bridge.sh is on PATH (the relay's socat executes it by name)" \
+command -v gpg-connect-bridge.sh
+
 ALICE_FPR="$(gen_key "$ALICE_UID")"
 BOB_FPR="$(gen_key "$BOB_UID")"
 check "test keys generated" \
@@ -44,5 +52,15 @@ check "import: removes temp files afterwards" case_cleans_up
 check "import: keys without meta are imported only" case_keys_without_meta
 check "import: exits 0 when nothing was exported" case_no_export_files
 check "import: exits non-zero on a corrupt key file" case_bad_key_file_fails
+
+check "relay: emulated (Windows) socket is relayed over TCP with the nonce" case_relay_emulated_socket
+check "relay: a wrong nonce is rejected by the agent" case_relay_wrong_nonce_rejected
+check "relay: keeps working after the host agent restarts" case_relay_survives_host_agent_restart
+check "relay: running it twice leaves one relay" case_relay_is_idempotent
+check "relay: malformed host file is reported, start is not failed" case_relay_malformed_host_file
+check "relay: real (Linux) socket is linked into place" case_relay_real_socket
+check "relay: unconnectable socket (macOS) warns and changes nothing" case_relay_unconnectable_socket
+check "relay: legacy mount on the agent socket path is left alone" case_relay_legacy_mount_left_alone
+check "relay: nothing mounted is a quiet no-op" case_relay_nothing_mounted
 
 reportResults
