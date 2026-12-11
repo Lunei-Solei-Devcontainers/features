@@ -54,7 +54,7 @@ check "import: exits 0 when nothing was exported" case_no_export_files
 check "import: exits non-zero on a corrupt key file" case_bad_key_file_fails
 
 check "relay: emulated (Windows) socket is relayed over TCP with the nonce" case_relay_emulated_socket
-check "relay: a wrong nonce is rejected by the agent" case_relay_wrong_nonce_rejected
+check "relay: a wrong nonce is rejected by the agent" case_relay_wrong_nonce_is_rejected
 check "relay: keeps working after the host agent restarts" case_relay_survives_host_agent_restart
 check "relay: running it twice leaves one relay" case_relay_is_idempotent
 check "relay: malformed host file is reported, start is not failed" case_relay_malformed_host_file

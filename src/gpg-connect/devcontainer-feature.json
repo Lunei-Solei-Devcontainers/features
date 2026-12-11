@@ -15,6 +15,6 @@
             "description": "Name or address the container uses to reach the host when relaying to an emulated-socket (Windows) agent over TCP."
         }
     },
-    "postCreateCommand": "scripts/import-gpg-keys.sh",
-    "postStartCommand": "scripts/gpg-connect-relay.sh"
+    "postCreateCommand": "/usr/local/bin/import-gpg-keys.sh",
+    "postStartCommand": "/usr/local/bin/gpg-connect-relay.sh"
 }

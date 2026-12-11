@@ -2,9 +2,9 @@
 set -e
 
 # Source helper scripts
-SCRIPT_DIR=$(cd "$(dirname "$0")/helpers" && pwd)
-. "$SCRIPT_DIR/is-root.sh"
-. "$SCRIPT_DIR/install-package.sh"
+HELPERS_DIR=$(cd "$(dirname "$0")/helpers" && pwd)
+. "$HELPERS_DIR/is-root.sh"
+. "$HELPERS_DIR/install-package.sh"
 
 # Skip if already installed
 if command -v gpg >/dev/null 2>&1; then

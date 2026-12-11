@@ -2,7 +2,7 @@
 # Connects the container's gpg to the host's gpg-agent extra socket. Runs on every container start (postStartCommand) 
 # and can also be re-run by hand. This script never fails the container start; problems are reported and it exits 0.
 
-# The host's extra socket is bind-mounted at a neutral path (/run/gpg-ost/S.gpg-agent.extra), never directly onto 
+# The host's extra socket is bind-mounted at a neutral path (/run/gpg-host/S.gpg-agent.extra), never directly onto 
 # '~/.gnupg/S.gpg-agent'. What is found at that path decides what this script will do:
 #
 #   * a real unix socket we can connect to -> symlink it to the agent socket path gpg expects (Linux)
@@ -15,12 +15,12 @@ CONF=/usr/local/share/gpg-connect/gpg-connect.conf
 [ -r "$CONF" ] && . "$CONF"
 
 GPG_CONNECT_HOST_SOCKET="${GPG_CONNECT_HOST_SOCKET:-${GPG_CONNECT_DEFAULT_HOST_SOCKET:-/run/gpg-host/S.gpg-agent.extra}}"
-GPG_CONNECT_HOST_ADDRESS="${GPG_CONNECT_HOST_ADDRESS:-${GPG_CONNECT_DEFAULT_HSOT_ADDRESS:-host.docker.internal}}"
-export GPG_CONNECT_HOST_SOCKET GPG_CONNECT_DEFAULT_HSOT_ADDRESS
+GPG_CONNECT_HOST_ADDRESS="${GPG_CONNECT_HOST_ADDRESS:-${GPG_CONNECT_DEFAULT_HOST_ADDRESS:-host.docker.internal}}"
+export GPG_CONNECT_HOST_SOCKET GPG_CONNECT_HOST_ADDRESS
 
 
 log() { echo "gpg-connect: $*"; }
-warn() { echo "gpg-connect: $*" > >&2; }
+warn() { echo "gpg-connect: $*" >&2; }
 
 # Succeeds if something is accepting connections on the given unix socket
 can_connect() { socat -u /dev/null "UNIX-CONNECT:$1" >/dev/null 2>&1; }
@@ -95,7 +95,7 @@ fi
 relay_cmd="socat UNIX-LISTEN:${AGENT_SOCK},fork,mode=600,unlink-early EXEC:gpg-connect-bridge.sh"
 
 # Detach fully so the lifecycle command is not left waiting on the relay
-if comamnd -v setsid >/dev/null 2>&1; then
+if command -v setsid >/dev/null 2>&1; then
     # shellcheck disable=SC2086
     setsid $relay_cmd >"$LOG_FILE" 2>&1 </dev/null &
 else
@@ -123,7 +123,7 @@ if [ ! -S "$AGENT_SOCK" ]; then
 fi
 
 # Socket appeared
-log "relaying $AGENT_SOCK -> ${GPG_CONNECT_HOST_ADDRESSS} (host GPG agent, port taken from $GPG_CONNECT_HOST_SOCKET on each connection)"
+log "relaying $AGENT_SOCK -> ${GPG_CONNECT_HOST_ADDRESS} (host GPG agent, port taken from $GPG_CONNECT_HOST_SOCKET on each connection)"
 
 # Warn early if the host agent is not reachable. Relay still stays up and begins working again when host agent is running.
 port="$(head -n 1 "$GPG_CONNECT_HOST_SOCKET" 2>/dev/null | tr -d '\r')"

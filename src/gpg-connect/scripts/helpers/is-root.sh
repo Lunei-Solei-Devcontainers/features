@@ -1,6 +1,6 @@
 #!/bin/sh
 set -e
 
-function is_root() {
+is_root() {
     echo $([ "$(id -u)" -ne 0 ])
 }

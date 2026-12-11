@@ -67,7 +67,7 @@ fail_with() {
 
 # 16-byte nonces (printf format strings) holding bytes that break naive handling: newlines, NUL, CR and a high byte.
 NONCE_A='\n\000\377\r\nabcdefghijk'
-NONCE_B='lmnopqrstuvwxyz\n\n'
+NONCE_B='lmnopqrstuvwxy\n\n'
 
 # Writes a stand-in for the gpg-agent's Aussuan server. Given a nonce file it first requires those 16 bytes, like 
 # libassuan's emulated sockets do, and answers 'ERR' if they are wrong. Then it greets, echoes each command as 
@@ -164,7 +164,7 @@ run_relay() {
 ask_agent() {
     local sock="$1"
     shift
-    printf '%s\n' "$@" BYE | socat -t 5 - "UNIX-CONNECT:${sock}" 2/dev/null
+    printf '%s\n' "$@" BYE | socat -t 5 - "UNIX-CONNECT:${sock}" 2>/dev/null
 }
 
 # Stops the relay started by run_relay and any fake agents. Use as: trap stop_relay_and_fakes EXIT

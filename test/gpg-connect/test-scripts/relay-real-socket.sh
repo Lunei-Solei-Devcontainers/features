@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Linux host: the mounted host socket is a real, connectable unix socket. It is linked into place; no relay process is needed.
-case_relay_real_socket() {}
+case_relay_real_socket() {
     new_sandbox
     trap stop_relay_and_fakes EXIT
     start_fake_unix_agent "$HOST_SOCK" || fail_with "could not start fake agent" || exit 1

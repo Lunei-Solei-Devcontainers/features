@@ -2,12 +2,11 @@
 set -e
 
 # Source helpers
-SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
-. "$SCRIPT_DIR/quote-args.sh"
+. "$HELPERS_DIR/quote-args.sh"
 
 # A helper used to pick the correct package manager based on what's available via the shell and installs the provided
 # package. Usage install_package <package_name> [package_name_2]...
-function install_package() {
+install_package() {
     : "${1:?at least one package name is required}"
     local packages=$@
 
