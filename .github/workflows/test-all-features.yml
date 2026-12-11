@@ -1,2 +1,32 @@
+name: Test All Features
+
 on:
   workflow_dispatch: { }
+  workflow_call: { }
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test Features
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      
+      - name: Install devcontainer CLI
+        run: npm install -g @devcontainers/cli
+
+      # Run test/<feature>/test.sh for each feature
+      - name: Test All Features
+        env:
+          DOCKER_BUILDKIT: "0"
+        run: >
+          devcontainer features test
+          --project-folder .
+          --base-image mcr.microsoft.com/devcontainers/base:ubuntu
